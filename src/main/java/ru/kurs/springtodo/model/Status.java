@@ -1,11 +1,14 @@
 package ru.kurs.springtodo.model;
 
 import jakarta.persistence.*;
-import lombok.Data;
+
+import lombok.Getter;
+import lombok.Setter;
 import ru.kurs.springtodo.enums.StatusEnum;
 
-@Data
 @Entity
+@Getter
+@Setter
 @Table(name="status")
 public class Status {
     @Id

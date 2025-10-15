@@ -14,7 +14,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class StatusServiceImpl implements StatusService {
 
-    private  final StatusRepository statusRepository;
+    private final StatusRepository statusRepository;
 
     @Override
     public List<Status> getAllStatuses() {
@@ -23,7 +23,7 @@ public class StatusServiceImpl implements StatusService {
 
     @Override
     @Transactional
-    public void createStatus() {
+    public List<Status> createStatus() {
         for (StatusEnum statusEnum : StatusEnum.values()) {
             if (!statusRepository.existsByStatus(statusEnum)) {
                 Status statusEntity = new Status();
@@ -34,5 +34,6 @@ public class StatusServiceImpl implements StatusService {
                 System.out.println("Статус уже существует: " + statusEnum);
             }
         }
+        return this.getAllStatuses();
     }
 }

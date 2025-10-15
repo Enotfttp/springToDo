@@ -8,6 +8,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import ru.kurs.springtodo.dto.TaskDTO;
+import ru.kurs.springtodo.dto.TaskMapper;
 import ru.kurs.springtodo.enums.SortDirectionEnum;
 import ru.kurs.springtodo.enums.StatusEnum;
 import ru.kurs.springtodo.model.Status;
@@ -33,27 +34,55 @@ public class TodoServiceImplTests {
     @Mock
     private StatusRepository statusRepository;
 
+    @Mock
+    private TaskMapper taskMapper;
+
     @InjectMocks
     private TodoServiceImpl todoService;
 
     private List<Task> tasks;
 
+    private List<TaskDTO> tasksDTO;
+
 
     @BeforeEach
     public void init() {
-        Task task1 = createTask(1L, 1L, "Task 1", "Description 1", StatusEnum.TODO,
+        TaskDTO task1 = createTaskDTO(1L, 1L, "Task 1", "Description 1", StatusEnum.TODO,
                 LocalDateTime.of(2025, 10, 10, 10, 0));
-        Task task2 = createTask(2L, 2L, "Task 2", "Description 2", StatusEnum.IN_PROGRESS,
+        TaskDTO task2 = createTaskDTO(2L, 2L, "Task 2", "Description 2", StatusEnum.IN_PROGRESS,
                 LocalDateTime.of(2025, 10, 9, 9, 0));
-        Task task3 = createTask(3L, 3L, "Task 3", "Description 3", StatusEnum.DONE,
+        TaskDTO task3 = createTaskDTO(3L, 3L, "Task 3", "Description 3", StatusEnum.DONE,
                 LocalDateTime.of(2025, 10, 11, 11, 0));
-        this.tasks = Arrays.asList(task1, task2, task3);
+        this.tasksDTO = Arrays.asList(task1, task2, task3);
+
+        Task task4 = createTask(1L, 1L, "Task 1", "Description 1", StatusEnum.TODO,
+                LocalDateTime.of(2025, 10, 10, 10, 0));
+        Task task5 = createTask(2L, 2L, "Task 2", "Description 2", StatusEnum.IN_PROGRESS,
+                LocalDateTime.of(2025, 10, 9, 9, 0));
+        Task task6 = createTask(3L, 3L, "Task 3", "Description 3", StatusEnum.DONE,
+                LocalDateTime.of(2025, 10, 11, 11, 0));
+        this.tasks = Arrays.asList(task4, task5, task6);
     }
 
     @Test
     @DisplayName("Должен возвращать задачи по статусу ID")
     void findAllTasksByStatus_ShouldReturnTasksByStatusId() {
+        // given - НАСТРОЙКА МОКА ДО вызова
         when(taskRepository.findAll()).thenReturn(tasks);
+
+        when(taskMapper.toDTO(any(Task.class))).thenAnswer(invocation -> {
+            Task task = invocation.getArgument(0);
+            TaskDTO dto = new TaskDTO();
+            dto.setId(task.getId());
+            dto.setTitle(task.getTitle());
+            dto.setDescription(task.getDescription());
+            dto.setDeadline(task.getDeadline());
+            if (task.getStatus() != null) {
+                dto.setStatus(task.getStatus().getStatus());
+                dto.setStatusId(task.getStatus().getId());
+            }
+            return dto;
+        });
 
         testStatus(1L, 1, "TODO");
         testStatus(2L, 1, "IN_PROGRESS");
@@ -96,11 +125,20 @@ public class TodoServiceImplTests {
     @Test
     @DisplayName("Должен обновлять задачу")
     void updateTask_ShouldUpdateTask() {
-        Task taskToUpdate = createTask(1L, 1L, "Updated Task", "Updated Desc", StatusEnum.TODO,
-                LocalDateTime.now());
+        Task existingTask = tasks.get(1);
+
+        when(taskRepository.findById(2L)).thenReturn(Optional.of(tasks.get(1)));
+
+        TaskDTO taskToUpdateDTO = tasksDTO.get(1);
+        taskToUpdateDTO.setTitle("Updated Task");
+        Task taskToUpdate = tasks.get(1);
+        taskToUpdate.setTitle("Updated Task");
+
+        when(taskMapper.updateTask(existingTask, taskToUpdateDTO)).thenReturn(taskToUpdate);
+        when(taskMapper.toDTO(taskToUpdate)).thenReturn(taskToUpdateDTO);
         when(taskRepository.save(taskToUpdate)).thenReturn(taskToUpdate);
 
-        TaskDTO result = todoService.updateTask(taskToUpdate);
+        TaskDTO result = todoService.updateTask(taskToUpdateDTO);
 
         assertEquals("Updated Task", result.getTitle());
         verify(taskRepository, times(1)).save(taskToUpdate);
@@ -110,18 +148,23 @@ public class TodoServiceImplTests {
     @Test
     @DisplayName("Должен возвращать список всех задач с добавением новой")
     void saveTask_ShouldReturnAllTasks() throws Exception {
-        Task taskWithoutStatus = createTask(4L, null, "New Task", "New Desc", null,
-                LocalDateTime.now());
+        TaskDTO taskDTOWithoutStatus = tasksDTO.get(0);
+        taskDTOWithoutStatus.setStatus(null);
+
+        Task taskWithoutStatus = tasks.get(0);
         taskWithoutStatus.setStatus(null);
 
         Status todoStatus = new Status();
         todoStatus.setId(1L);
         todoStatus.setStatus(StatusEnum.TODO);
+        when(taskMapper.toTask(taskDTOWithoutStatus)).thenReturn(taskWithoutStatus);
 
         when(statusRepository.findByStatus(StatusEnum.TODO)).thenReturn(Optional.of(todoStatus));
+        when(taskMapper.toDTO(taskWithoutStatus)).thenReturn(taskDTOWithoutStatus);
         when(taskRepository.save(any(Task.class))).thenReturn(taskWithoutStatus);
 
-        TaskDTO result = todoService.saveTask(taskWithoutStatus);
+
+        TaskDTO result = todoService.saveTask(taskDTOWithoutStatus);
 
         assertNotNull(result);
         verify(statusRepository, times(1)).findByStatus(StatusEnum.TODO);
@@ -151,8 +194,10 @@ public class TodoServiceImplTests {
     }
 
     private void testStatus(Long statusId, int expectedSize, String statusName) {
-        List<TaskDTO> result = todoService.findAllTasksByStatus(statusId);
+        System.out.println("Before calling service, statusId: " + statusId);
 
+        List<TaskDTO> result = todoService.findAllTasksByStatus(statusId);
+        System.out.println("After calling service, statusId: " + result);
         assertEquals(expectedSize, result.size(),
                 "Должен вернуть " + expectedSize + " задачи для статуса " + statusName);
 
@@ -164,7 +209,7 @@ public class TodoServiceImplTests {
     }
 
     private Task createTask(Long taskId, Long statusId, String title, String description,
-                            StatusEnum status, LocalDateTime deadline) {
+        StatusEnum status, LocalDateTime deadline) {
         Status statusEntity = new Status();
         statusEntity.setId(statusId);
         statusEntity.setStatus(status);
@@ -175,6 +220,23 @@ public class TodoServiceImplTests {
         task.setDescription(description);
         task.setDeadline(deadline);
         task.setStatus(statusEntity);
+
+        return task;
+    }
+
+    private TaskDTO createTaskDTO(Long taskId, Long statusId, String title, String description,
+        StatusEnum status, LocalDateTime deadline) {
+        Status statusEntity = new Status();
+        statusEntity.setId(statusId);
+        statusEntity.setStatus(status);
+
+        TaskDTO task = new TaskDTO();
+        task.setId(taskId);
+        task.setTitle(title);
+        task.setDescription(description);
+        task.setDeadline(deadline);
+        task.setStatusId(statusEntity.getId());
+        task.setStatus(statusEntity.getStatus());
 
         return task;
     }

@@ -7,7 +7,7 @@ import ru.kurs.springtodo.model.Status;
 import java.util.Optional;
 
 public interface StatusRepository extends JpaRepository<Status, Long> {
-    boolean existsByStatus(StatusEnum status);
+    Boolean existsByStatus(StatusEnum status);
 
-    Optional<Object> findByStatus(StatusEnum statusEnum);
+    Optional<Status> findByStatus(StatusEnum statusEnum);
 }

@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import ru.kurs.springtodo.dto.SortRequest;
 import ru.kurs.springtodo.dto.TaskDTO;
+import ru.kurs.springtodo.enums.SortDirectionEnum;
 import ru.kurs.springtodo.enums.SortFieldEnum;
 import ru.kurs.springtodo.model.Task;
 import ru.kurs.springtodo.service.TodoService;
@@ -17,18 +18,18 @@ public class TodoController {
 
     private final TodoService todoService;
 
-    @PostMapping
-    public List<TaskDTO> getTasks(@RequestBody(required = false) SortRequest sortRequest) {
-        if(sortRequest == null || sortRequest.getSortField() == null)  return todoService.findAllTasks();
-        if(sortRequest.getSortField().equals(SortFieldEnum.STATUS)){
-            return todoService.sortTasksByStatus(sortRequest.getSortDirection());
-        }
-        return todoService.sortTasksByDeadline(sortRequest.getSortDirection());
+
+    @GetMapping
+    public List<TaskDTO> getTasks(
+            @RequestParam(required = false) SortFieldEnum sortField,
+            @RequestParam(required = false, defaultValue = "ASC") SortDirectionEnum sortDirection
+    ) {
+        return todoService.getTasks(sortField, sortDirection);
     }
 
-    @GetMapping("task_by_status/{status_id}")
-    public List<TaskDTO> getTaskByTitle(@PathVariable Long status_id) {
-        return todoService.findAllTasksByStatus(status_id);
+    @GetMapping("{statusId}")
+    public List<TaskDTO> getTaskByTitle(@PathVariable Long statusId) {
+        return todoService.findAllTasksByStatus(statusId);
     }
 
     @GetMapping("task_by_name/{title}")
@@ -37,7 +38,7 @@ public class TodoController {
     }
 
     @PutMapping("task_update")
-    public TaskDTO updateTask(@RequestBody Task task) {
+    public TaskDTO updateTask(@RequestBody TaskDTO task) {
         return todoService.updateTask(task);
     }
 

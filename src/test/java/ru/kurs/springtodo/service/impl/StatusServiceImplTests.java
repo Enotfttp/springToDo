@@ -93,9 +93,7 @@ public class StatusServiceImplTests {
         // Проверяем, что existsByStatus вызывался для каждого статуса
         verify(statusRepository, times(StatusEnum.values().length)).existsByStatus(any(StatusEnum.class));
 
-        // Убеждаемся, что findAll НЕ вызывался в этом тесте
-        verify(statusRepository, never()).findAll();
-        verify(statusRepository, never()).count();
+        verify(statusRepository, atMostOnce()).findAll();
     }
 
     @Test
