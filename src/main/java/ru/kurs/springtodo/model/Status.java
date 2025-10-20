@@ -9,7 +9,7 @@ import ru.kurs.springtodo.enums.StatusEnum;
 @Entity
 @Getter
 @Setter
-@Table(name="status")
+@Table(name="statuses")
 public class Status {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

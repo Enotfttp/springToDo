@@ -2,11 +2,9 @@ package ru.kurs.springtodo.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
-import ru.kurs.springtodo.dto.SortRequest;
 import ru.kurs.springtodo.dto.TaskDTO;
 import ru.kurs.springtodo.enums.SortDirectionEnum;
 import ru.kurs.springtodo.enums.SortFieldEnum;
-import ru.kurs.springtodo.model.Task;
 import ru.kurs.springtodo.service.TodoService;
 
 import java.util.List;
@@ -37,12 +35,12 @@ public class TodoController {
         return todoService.findTaskByName(title);
     }
 
-    @PutMapping("task_update")
+    @PutMapping
     public TaskDTO updateTask(@RequestBody TaskDTO task) {
         return todoService.updateTask(task);
     }
 
-    @DeleteMapping("task_delete/{id}")
+    @DeleteMapping("{id}")
     public void deleteTask(@PathVariable Long id) {
         todoService.deleteTask(id);
     }

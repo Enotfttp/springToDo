@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 @Entity
 @Setter
 @Getter
-@Table(name="task")
+@Table(name="tasks")
 public class Task {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
